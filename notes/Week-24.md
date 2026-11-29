@@ -73,4 +73,51 @@ The subarray in which the last min and last max indices are the extreme indices 
 So for each index I can calculate `min(lastMin, lastMax) - lastBad`, if it is positive then i add it to the final count.
 
 
+## AWS
+I started learning AWS. I will mostly be learning the services in the always free tier, since my free tier has expired already. 
+The always free services are limited monthly but it is more than enough for me to learn.
+
+### AWS Lambda
+It is serverless compute. My first question was what is serverless compute.
+Serverless does not mean “no servers.” Servers in serverless computing are managed by a cloud service provider (CSP). Serverless describes the developer’s experience with those servers - they are invisible to the developer, who doesn’t see them, manage them or interact with them in any way.
+
+With Lambda, the machine that actually executes the user-defined function is abstracted as a 'container'. When defining a Lambda function, users are able to declare the amount of memory available to the function, which directly affects the physical hardware specification of the Lambda container.
+
+### AWS IAM
+Identity and Access Management (IAM) is used to control who can access AWS resources and what actions they are allowed to perform.
+IAM helps create users and groups with shared permissions. Users receive only the permissions needed for their tasks. I can use it to control access to services/resources. 
+
+There are 4 Core components of IAM:
+1. IAM Users
+These represent the individual users or applications that require long-term access to AWS.
+2. IAM Groups
+IAM Groups are collections of users. Permissions are assigned once at the group level
+3. IAM Roles
+IAM Roles provide temporary permissions to trusted entities without using long-term credentials. No passwords or access keys, Uses temporary, auto-rotated credentials.
+4. IAM Policies
+IAM Policies define what actions identities can perform on which AWS resources. Policies are written in JSON format. Each policy contains effect (Allow or Deny),
+action (AWS operations such as s3:GetObject), resource (Specific AWS resources).
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
