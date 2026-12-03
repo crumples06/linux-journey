@@ -14,7 +14,34 @@ The AWS SDKs consist of libraries and sample code for various programming langua
 Alternatively, I can also use the IAM Query API to make direct calls to the IAM service. IAM supports GET and POST requests for all actions.
 Requests must be signed using an access key ID and a secret access key
 
+## AWS DynamoDB
+ DynamoDB is a fully managed NoSQL database service. DynamoDB delivers single-digit millisecond response times at any scale by automatically spreading data across servers.
 
+• Table: a collection of items (like rows). No fixed schema beyond the key.
+• Item: one record, a set of attributes (string, number, list, map, bool, binary). Items in the same table can have different attributes.
+• Attribute: a name/value pair inside an item.
+• Partition key: required. Hashed to decide which physical partition stores the item.
+• Sort key: optional. Orders items that share a partition key, so range queries are cheap.
+• Primary key: the partition key alone (simple), or partition key + sort key (composite).
+
+How the data is stored
+1.  The partition key goes through an internal hash function, which picks the partition.
+2.  Inside a partition, items with the same partition key sit together, sorted by sort key.
+3.  Every partition is replicated 3 times across 3 Availability Zones. A write is acknowledged once 2 of 3 replicas have it.
+4.  Partitions split automatically as data or traffic grows.
+5.  A hot partition (one key getting most of the traffic) causes throttling even if the table as a whole has spare capacity.
+
+Two meanings of "key" to keep apart:
+1.  Attribute names (UserID, OrderDate, Total) are the keys inside an item's dictionary.
+2.  The partition key and sort key are two of those attributes, chosen at table creation as the item's identity. Their values are what DynamoDB uses to place and find the item.
+Uniqueness: with a composite key, the partition key alone can repeat. Only the pair must be unique. With a partition-key-only table, the partition key itself must be unique.
+
+Querying:
+- Query with only the partition key returns every item under that key, sorted by sort key.
+- Responses are capped at 1 MB; if there's more, you get a LastEvaluatedKey and must continue.
+- Narrow with sort-key conditions, e.g. `begins_with(OrderDate, "2026-03")`.
+- GetItem fetches exactly one item and needs the full primary key.
+- Scan reads the whole table: fine for tiny practice tables, slow and costly for big ones.
 
 
 
@@ -31,3 +58,35 @@ I can create a hash map that stores the most recent index of each character. On 
 #### Max Consecutive Ones
 Given a binary array an integer k, return the maximum number of consecutive 1's in the array if you can flip at most k 0's.
 Once a valid window of size W exists, only a larger window can improve the answer. So instead of shrinking when the zero count exceeds k, slide the window: advance left once for each over-budget right, so both pointers move forward together and the size holds.
+
+#### Maximum Points You Can Obtain from Cards
+There is an array of positive numbers, i am only allowed to take a number either from the start or the end at one time. I can take 'k' numbers only. I need to povide the maximum sum of the numbers i can get.
+
+Whatever k cards I pick from the ends, the cards I don't pick form a contiguous subarray of length `n - k` in the middle. Taking 2 cards from the left and 1 from the right (with `k = 3`) leaves one unbroken block, and the same holds for every left-right split.
+The problem becomes: find the contiguous subarray of length `n - k` with the minimum sum, then subtract it from the total sum of all cards. That is a fixed-size sliding window over the array.
+
+#### Frequency of the Most Frequent Element
+I can only increment elements, never decrement. I get at most k total increments, and I want as many elements as possible to end up equal to the same value.
+
+First, I sort the array. For a window `[left, right]`, raising every element to `nums[right]` (the largest in the window) costs `nums[right] * windowSize - windowSum`. Each element `nums[i]` needs `nums[right] - nums[i]` increments to reach the target; summing that over the window gives `nums[right] * windowSize` minus the sum of the window.
+
+The window expands right one step at a time, adding the new element to the running sum. When the cost exceeds `k`, it shrinks from the left by removing `nums[left]` from the sum and advancing left. The largest window size reached is the answer.
+
+#### Minimum Window Subsequence
+Given strings `s1` and `s2`, return the minimum contiguous substring part of `s1`, such that `s2` is a subsequence of the part.
+
+When a forward scan first completes a match of `s2`, the endpoint it lands on is the earliest possible right edge for that scan, but the left edge is often too far back. The start can be pushed rightward while `s2` is still a subsequence.
+So, I run a 2-phase scan:
+1. Forward pass: Scan right through `s1`, advancing a pointer into `s2` on each match. When the last character of `s2` matches, the current index is the right endpoint of a valid window.
+2. Backward pass: From that endpoint, scan left through `s1`, matching `s2` in reverse. When the first character of `s2` matches, the current index is the rightmost start that still keeps `s2` a subsequence ending at that endpoint. That gives the shortest window for this endpoint.
+
+After recording the tightened window, I restart the forward pass at `left + 1` and repeat until no further window exists.
+
+### Prefix Sum
+
+#### Range Addition
+Given an integer `length` and an array `updates` where each `updates[i] = [startIdx_i, endIdx_i, inc_i]`, start with a zero array of size `length`. For each `update`, increment every element from `startIdx_i` to `endIdx_i` by `inc_i`. Return the final array.
+
+Add `inc` at `start` and subtract `inc` at `end + 1`. That captures the entire update in O(1) time. After recording all updates this way, sweep from left to right while keeping a running sum. At each position, the running sum equals the total increment that applies to that index.
+
+This method is called "difference array", I also saw it being used in 2D array problems.
