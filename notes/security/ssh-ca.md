@@ -107,3 +107,14 @@ ssh-keygen -L -f <cert-file>       # inspect principals, validity, serial
 - `admin` has full passwordless sudo because Ansible modules generally don't work under narrow sudo rules. Mitigation: `admin` is reachable only with a short-lived certificate.
 - Nothing runs renewal on a schedule yet.
 - The "host has no certificate yet" path and the expired-certificate rejection test haven't been exercised.
+
+## Update (weeks 18-20)
+
+- **Expiry rejection is now tested in CI**, which supersedes the "haven't been exercised" line above. The from-blank host-certificate path also runs in CI.
+- `step-ca`'s `admin` provisioner refused SSH certificates under 5 minutes; only the throwaway CI CA lowers `minUserSSHCertDuration`.
+- Set the CA provisioner password with `DOCKER_STEPCA_INIT_PASSWORD` (from `.env`) instead of reading a generated one from logs.
+- Mount `user_ca.pub` read-only instead of baking it into the image. The file must exist first, or Docker creates a directory there.
+- Hosts only generate their own keys; **the CA signs them** (via Ansible). A host never holds the CA private key.
+
+### First-run bootstrap gap
+Strict checking needs host certificates, but the playbook that issues them has to connect first. Use a separate config with `StrictHostKeyChecking accept-new` and a scratch known-hosts file for that one run, passed with `-F` (via `-e ansible_ssh_common_args`) so both `ProxyJump` hops see it. Then run again strictly as proof.

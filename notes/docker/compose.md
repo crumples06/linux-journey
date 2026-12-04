@@ -47,3 +47,9 @@ depends_on and startup ordering (e.g. making sure mysql is ready before gitea co
 Named volumes and bind mounts at the Compose level vs CLI flags
 docker-compose.yml syntax in depth (volumes block)
 How this connects to Gitea Actions / CI once I reach that part
+
+## Lessons from the bastion lab (weeks 17-20)
+- `${VAR:?message}` fails loudly when a variable is missing. Compose parses the file for **every** command, so even `down` needs it (`CA_PASSWORD=unused docker compose down -v`).
+- Read-only bind mounts: `./ca:/ca:ro`.
+- A container with no server process can stay alive with `CMD ["sleep", "infinity"]`.
+- Force LF on shell scripts via `.gitattributes`, or entrypoints fail on Windows.

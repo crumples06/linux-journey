@@ -71,3 +71,22 @@ A pseudo-TTY (`-t`) is meaningless in a non-interactive runner; drop `-it` there
 | Multi-binary check unreliable | `which a b c` | `command -v` chain |
 | Gathering Facts: permission denied | Fresh containers, key not yet deployed | Password bootstrap run first |
 | "SSH key files absent" | Keys no longer tracked in git, clean checkout lacks them | Restore from secrets |
+
+## SSH CA lab pipeline (weeks 18, 20)
+
+Project: `projects/bastion-ssh-ca.md`. Steps: write `.env` -> start CA -> lower minimum cert duration (CI only) -> `bootstrap.sh` -> `login.sh` with `KEY_ID=ci-user` -> positive tests -> negative tests -> dump logs on failure -> `down -v` always. Logs come first because `down -v` destroys them. `workflow_dispatch` allows manual runs.
+
+### Test the mechanism, not just the outcome
+- Positive: right hostname, log shows `ED25519-CERT ... ID ci-user`, `ssh -v` shows the host certificate matched, no `/home/admin/.ssh`.
+- Negative: require non-zero exit **and** `Permission denied` (no certificate, rogue CA, wrong principal, password auth, expired cert). The direct-to-server isolation test only checks that the connection fails.
+- Prove a test can fail: remove the expiry `sleep` on a throwaway branch and confirm it goes red.
+
+### Gotchas
+| Symptom | Cause |
+|---|---|
+| `error allocating terminal: open /dev/tty` | Empty password (misspelled variable) made `step` prompt |
+| `failed to decrypt JWE` | Password differs from the one the CA was initialised with |
+| `$` mangled | `$$` is a literal `$` in Compose; the shell also expands `$` |
+
+- Guard variables with `${VAR:?message}`.
+- Flags go before the service name: `docker compose exec -T ca <command>`.

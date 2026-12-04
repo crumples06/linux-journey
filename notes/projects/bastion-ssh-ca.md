@@ -44,9 +44,25 @@ control (public + ca nets) --HTTPS--> ca (ca net only; API on 127.0.0.1:9000)
 - `admin` got passwordless sudo and the images got Python, because Ansible needs both.
 - Verified by watching certificate **serials change on the wire** (before/after per host), host key fingerprints unchanged, strict checking still passing on every hop. New validity: **until 2026-11-06**.
 
+### Week 18: CI
+- Throwaway copy of the lab on a blank GitHub runner, with positive and negative tests (details: `ci-cd/github-actions.md`).
+- Added the `accept-new` bootstrap run to solve the first-run host-certificate gap.
+
+### Week 20: review and automation
+- Control image: `openssh-server` replaced with `openssh-client`; removed `ssh-keygen -A` and `EXPOSE 22`; `CMD ["sleep", "infinity"]`.
+- Sudoers drop-in must be mode `440`.
+- `.env` holds generated CA and vault passwords; lab-specific files are gitignored; `user_ca.pub` is bind-mounted.
+- `scripts/bootstrap.sh` (build, safe to rerun), `login.sh` (1h user cert), `reset.sh` (tear down). CI runs the same scripts.
+
+```bash
+bash scripts/bootstrap.sh
+bash scripts/login.sh
+eval "$(ssh-agent -s)" && ssh-add keys/key
+ssh -F ssh_config server1 hostname
+```
+
 ## Unfinished
 
-- Renewal is not scheduled; someone must run the playbook before **2026-11-06**.
+- No notes or README entry shows renewal being scheduled. The validity recorded in week 17 (2026-11-06) has passed; rerun `bootstrap.sh` and check with `ssh-keygen -L` before relying on an old lab.
 - Control node can mint certs for any principal; `admin` has full sudo.
-- Not yet exercised: host with no cert from a blank state; expired-cert rejection test.
-- The provisioner password was pasted into a chat during development, so treat it as a lab-only value and rotate it before any real use.
+- The provisioner password pasted into a chat in week 17 is compromised; don't reuse it.
