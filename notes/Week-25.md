@@ -90,3 +90,41 @@ Given an integer `length` and an array `updates` where each `updates[i] = [start
 Add `inc` at `start` and subtract `inc` at `end + 1`. That captures the entire update in O(1) time. After recording all updates this way, sweep from left to right while keeping a running sum. At each position, the running sum equals the total increment that applies to that index.
 
 This method is called "difference array", I also saw it being used in 2D array problems.
+
+#### Increment Submatrices by one
+You are given a positive integer n, representing the size of an n x n matrix mat initialized with all 0's.
+You are also given a 2D integer array queries. For each query queries[i] = [row1i, col1i, row2i, col2i], you should do the following operation:
+Add 1 to every element in the submatrix with the top left corner (row1i, col1i) and the bottom right corner (row2i, col2i).
+
+Process the matrix one row at a time. A query [row1, col1, row2, col2] affects row r only when row1 <= r <= row2, and when it does, it increments columns col1 through col2 in that row.
+
+Incrementing a contiguous range of columns in a single row is a 1D range update, which a difference array handles efficiently. Instead of incrementing every element from col1 to col2, add 1 at position col1 and subtract 1 at position col2 + 1. After processing all queries for a row, one prefix sum pass recovers the actual values.
+
+
+### Kadane's Algorithm
+Technique used to solve the Maximum Subarray Problem in linear time.
+
+At each element, compare `currentSum + nums[i]` against `nums[i]` alone, and take the larger. Equivalently: if the running sum is negative, discard it and start a new subarray with `nums[i]`, because any subarray that includes a negative prefix can be improved by dropping the prefix.
+This keeps the running sum as large as possible.
+
+```
+def maxSubArray(nums: list[int]) -> int:
+    currentSum = nums[0]
+    maxSum = nums[0]
+
+    for i in range(1, len(nums)):
+        currentSum = max(nums[i], currentSum + nums[i])
+        maxSum = max(maxSum, currentSum)
+    
+    return maxSum
+```
+
+Reframing it as DP makes the recurrence obvious and shows where the algorithm comes from.
+Define `dp[i]` = the maximum sum of a contiguous subarray ending at index i.
+`dp[i] = max(dp[i-1] + nums[i], nums[i])`
+At each index, we have two choices: extend the best subarray ending at i-1 by appending nums[i], or start fresh at i with just nums[i] alone. We take whichever is larger.
+
+**Return the actual subarray, not just the sum**
+Track start and end indices alongside currentSum. Whenever currentSum resets to nums[i] alone (that is, when nums[i] > currentSum + nums[i]), update start = i. Whenever currentSum exceeds maxSum, save the current window as the best so far by setting maxStart = start and maxEnd = i. At the end, the answer is the subarray from maxStart to maxEnd.
+
+
